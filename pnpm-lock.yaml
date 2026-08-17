@@ -28,7 +28,7 @@ importers:
 
   packages/harness:
     dependencies:
-      '@keya/crdt-lab':
+      '@crdt/lab':
         specifier: workspace:*
         version: link:../crdt-lab
 

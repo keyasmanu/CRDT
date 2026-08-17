@@ -1,4 +1,4 @@
-# @keya/crdt-lab
+# @crdt/lab
 
 **Handbook weeks 2–3.** Hand-written CRDTs, built to be understood and then thrown away.
 

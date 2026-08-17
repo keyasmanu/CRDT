@@ -1,5 +1,5 @@
 {
-  "name": "@keya/protocol",
+  "name": "@crdt/protocol",
   "version": "0.0.0",
   "private": true,
   "type": "module",

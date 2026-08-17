@@ -1,4 +1,4 @@
-# @keya/harness
+# @crdt/harness
 
 The convergence test harness. **This package is infrastructure — it's written for you.**
 

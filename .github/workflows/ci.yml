@@ -19,7 +19,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      # Scoped to the suites whose implementations exist. `pnpm test` runs
+      # everything and is RED on purpose — two-phase-set, or-set, rga and the
+      # harness are the week 2-3 exercises. Widen the list in the `test:ci`
+      # script as each one goes green; delete it entirely once all do.
+      - run: pnpm test:ci
 
   # Property tests get their own job with more runs. A convergence bug that
   # only shows up 1-in-2000 histories is still a convergence bug.
@@ -35,6 +39,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm test:ci
         env:
           FC_NUM_RUNS: 5000

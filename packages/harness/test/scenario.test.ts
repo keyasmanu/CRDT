@@ -1,4 +1,4 @@
-import { Rga, type RgaOp, rgaToString } from "@keya/crdt-lab";
+import { Rga, type RgaOp, rgaToString } from "@crdt/lab";
 import { describe, expect, it } from "vitest";
 import { type Rng, SCENARIOS, invariants, runScenario } from "../src/index.js";
 
