@@ -13,8 +13,8 @@ the system you build in weeks 4–12.
 | `pn-counter.ts` | ✅ implemented | Read it. Note *why* it needs two counters. |
 | `lww-register.ts` | ✅ implemented | Read it. Note the deterministic tie-break. |
 | `g-set.ts` | ✅ implemented | Read it. Merge is just union. |
-| `two-phase-set.ts` | 🔨 **stub** | Implement. Tests are written. |
-| `or-set.ts` | 🔨 **stub** | Implement. Tests are written. |
+| `two-phase-set.ts` | ✅ implemented | Read it. Note why `remove` carries no guard. |
+| `or-set.ts` | ✅ implemented | Read it. Note where it stops short of ORSWOT. |
 | `rga.ts` | 🔨 **stub** | Implement. This is the real one. |
 
 ## The workflow

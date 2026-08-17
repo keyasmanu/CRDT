@@ -51,9 +51,9 @@ pnpm install
 pnpm test                # some tests fail — see below
 ```
 
-**Expected on a fresh clone:** the `g-counter`, `pn-counter`, `lww-register` and
-`g-set` suites pass. Everything in `two-phase-set`, `or-set`, `rga` and the
-harness fails. Those are the week 2–3 exercises.
+**Expected on a fresh clone:** every suite except `rga`, `interleaving` and the
+harness passes. Those three all depend on `rga.ts`, which is the remaining
+week-3 exercise.
 
 Work in this order:
 
@@ -61,8 +61,8 @@ Work in this order:
 |---|---|---|
 | 1 | read `packages/crdt-lab/src/g-counter.ts` | why per-replica decomposition makes merge safe |
 | 2 | read `lww-register.ts` | why LWW is lossy and where that's acceptable |
-| 3 | implement `two-phase-set.ts` | tombstones, and why removal is permanent |
-| 4 | implement `or-set.ts` | observed-remove, add-wins, and policy choices |
+| 3 | read `two-phase-set.ts` | tombstones, and why removal is permanent |
+| 4 | read `or-set.ts` | observed-remove, add-wins, and policy choices |
 | 5 | implement `rga.ts` | **the real one** — identities instead of indices |
 | 6 | run `test/interleaving.test.ts` | convergence ≠ intent preservation |
 

@@ -1,5 +1,3 @@
-import { TODO } from "./todo.js";
-
 /**
  * 2P-Set — a set that supports removal, at a price.
  *
@@ -14,10 +12,22 @@ import { TODO } from "./todo.js";
  *    markers are TOMBSTONES, and they are the fundamental space cost of CRDTs.
  *    Everything in the handbook about snapshot compaction exists because of them.
  *
- * ── EXERCISE ────────────────────────────────────────────────────────────────
- * Implement all five functions. They are each one or two lines.
- * Then look at the failing test `re-add after remove is impossible` — it asserts
- * the *limitation*, not a bug. Make sure you understand why before moving on.
+ * ── THE DECISION HIDING IN `remove` ─────────────────────────────────────────
+ * `remove` adds to `removed` UNCONDITIONALLY. It does not first check that the
+ * element is in `added`. That guard looks harmless and quietly breaks
+ * convergence:
+ *
+ *     add then remove  ->  added={x} removed={x}  ->  absent
+ *     remove then add  ->  added={x} removed={}   ->  present
+ *
+ * Same two operations, two different answers — because the guard makes an
+ * operation's effect depend on what this replica happened to have observed
+ * locally. Merge cannot repair that afterwards; the information is already
+ * gone. The precondition stated in the literature ("remove only what is in the
+ * set") is a contract on the CALLER, not a runtime check in here.
+ *
+ * Note the test suite does NOT discriminate: every test adds before removing,
+ * so a guarded version passes all five. This one has to be reasoned through.
  */
 export interface TwoPhaseSetState<T> {
   readonly added: ReadonlySet<T>;
@@ -26,17 +36,22 @@ export interface TwoPhaseSetState<T> {
 
 export const empty = <T>(): TwoPhaseSetState<T> => ({ added: new Set(), removed: new Set() });
 
-export const add = <T>(_s: TwoPhaseSetState<T>, _el: T): TwoPhaseSetState<T> =>
-  TODO("TwoPhaseSet.add — add to `added`, leave `removed` alone");
+export const add = <T>(s: TwoPhaseSetState<T>, el: T): TwoPhaseSetState<T> => ({
+  ...s,
+  added: new Set([...s.added, el]),
+});
 
-export const remove = <T>(_s: TwoPhaseSetState<T>, _el: T): TwoPhaseSetState<T> =>
-  TODO("TwoPhaseSet.remove — add to `removed`. Should you check it's in `added` first?");
+export const remove = <T>(s: TwoPhaseSetState<T>, el: T): TwoPhaseSetState<T> => ({
+  ...s,
+  removed: new Set([...s.removed, el]),
+});
 
-export const merge = <T>(_a: TwoPhaseSetState<T>, _b: TwoPhaseSetState<T>): TwoPhaseSetState<T> =>
-  TODO("TwoPhaseSet.merge — union both halves independently");
+export const merge = <T>(a: TwoPhaseSetState<T>, b: TwoPhaseSetState<T>): TwoPhaseSetState<T> => ({
+  added: new Set([...a.added, ...b.added]),
+  removed: new Set([...a.removed, ...b.removed]),
+});
 
-export const has = <T>(_s: TwoPhaseSetState<T>, _el: T): boolean =>
-  TODO("TwoPhaseSet.has — in `added` AND NOT in `removed`");
+export const has = <T>(s: TwoPhaseSetState<T>, el: T): boolean =>
+  s.added.has(el) && !s.removed.has(el);
 
-export const value = <T>(_s: TwoPhaseSetState<T>): T[] =>
-  TODO("TwoPhaseSet.value — every element that `has` returns true for");
+export const value = <T>(s: TwoPhaseSetState<T>): T[] => [...s.added].filter((el) => has(s, el));
