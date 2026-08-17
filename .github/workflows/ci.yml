@@ -10,8 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. The action reads `packageManager` from
+      # package.json; specifying both makes it hard-error with
+      # "Multiple versions of pnpm specified".
       - uses: pnpm/action-setup@v4
-        with: { version: 9 }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,8 +34,10 @@ jobs:
     if: github.event_name == 'push'
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. The action reads `packageManager` from
+      # package.json; specifying both makes it hard-error with
+      # "Multiple versions of pnpm specified".
       - uses: pnpm/action-setup@v4
-        with: { version: 9 }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
