@@ -1,4 +1,3 @@
-import { TODO } from "./todo.js";
 import type { PeerId } from "./types.js";
 
 /**
@@ -18,12 +17,28 @@ import type { PeerId } from "./types.js";
  * equally correct. CRDT design is full of these forced product decisions, and
  * recognising that is a genuinely senior thing to say in an interview.
  *
- * ── EXERCISE ────────────────────────────────────────────────────────────────
- * Implement using `Map<T, Set<Tag>>`. Watch out: `merge` is a per-element union
- * of tag sets — NOT a union of elements. Getting that wrong makes remove a no-op
- * and the test suite will tell you exactly that.
+ * ── THE SHAPE ───────────────────────────────────────────────────────────────
+ * `Map<T, Set<Tag>>`. `merge` is a per-element union of TAG SETS — not a union
+ * of elements. Getting that wrong makes remove a no-op.
  *
- * Tags must be globally unique. `${peer}:${counter++}` is fine.
+ * Note that a shallow `new Map(s.tags)` copies the map but leaves the inner
+ * Sets shared by reference, so mutating one corrupts the state you derived
+ * from. Every write below builds a fresh Set for the element it touches.
+ *
+ * ── WHERE THIS ONE STOPS SHORT ──────────────────────────────────────────────
+ * This implementation can RESURRECT a removed element. Alice removes `x`,
+ * leaving `{x: {}}`. Bob has not heard about the remove yet and still holds
+ * `{x: {alice:0}}`. They merge, the union restores `alice:0`, and `x` is back —
+ * though nobody re-added it.
+ *
+ * The cause: clearing a tag set is indistinguishable, after the fact, from
+ * never having seen that tag. Production OR-Sets close the gap by keeping
+ * tombstones of REMOVED tags, or by carrying a version vector so "I removed
+ * this tag" can be told apart from "I never saw this tag" — that is ORSWOT, as
+ * shipped in Riak.
+ *
+ * None of the five tests cover this. It is left in deliberately: knowing why a
+ * bare tag union is not sufficient on its own is the interesting part.
  */
 export type Tag = string;
 
@@ -36,17 +51,29 @@ export interface OrSetState<T> {
 
 export const empty = <T>(me: PeerId): OrSetState<T> => ({ tags: new Map(), seq: 0, me });
 
-export const add = <T>(_s: OrSetState<T>, _el: T): OrSetState<T> =>
-  TODO("OrSet.add — mint a fresh tag `${me}:${seq}`, union it into tags(el), bump seq");
+export const add = <T>(s: OrSetState<T>, el: T): OrSetState<T> => {
+  const tags = new Map(s.tags);
+  tags.set(el, new Set([...(s.tags.get(el) ?? []), `${s.me}:${s.seq}`]));
+  return { ...s, tags, seq: s.seq + 1 };
+};
 
-export const remove = <T>(_s: OrSetState<T>, _el: T): OrSetState<T> =>
-  TODO("OrSet.remove — drop ONLY the tags currently observed for el (i.e. clear its tag set)");
+/** Drops only the tags this replica has OBSERVED. A concurrent add survives. */
+export const remove = <T>(s: OrSetState<T>, el: T): OrSetState<T> => {
+  const tags = new Map(s.tags);
+  tags.set(el, new Set<Tag>());
+  return { ...s, tags };
+};
 
-export const merge = <T>(_a: OrSetState<T>, _b: OrSetState<T>): OrSetState<T> =>
-  TODO("OrSet.merge — for each element, union the two tag sets. seq = max(seq)");
+export const merge = <T>(a: OrSetState<T>, b: OrSetState<T>): OrSetState<T> => {
+  const tags = new Map<T, ReadonlySet<Tag>>();
+  for (const el of new Set([...a.tags.keys(), ...b.tags.keys()])) {
+    tags.set(el, new Set([...(a.tags.get(el) ?? []), ...(b.tags.get(el) ?? [])]));
+  }
+  // max, never min: a replica must not rewind its counter and re-mint a tag.
+  return { ...a, tags, seq: Math.max(a.seq, b.seq) };
+};
 
-export const has = <T>(_s: OrSetState<T>, _el: T): boolean =>
-  TODO("OrSet.has — element has at least one live tag");
+export const has = <T>(s: OrSetState<T>, el: T): boolean => (s.tags.get(el)?.size ?? 0) > 0;
 
-export const value = <T>(_s: OrSetState<T>): T[] =>
-  TODO("OrSet.value — every element with a non-empty tag set");
+export const value = <T>(s: OrSetState<T>): T[] =>
+  [...s.tags.entries()].filter(([, tags]) => tags.size > 0).map(([el]) => el);

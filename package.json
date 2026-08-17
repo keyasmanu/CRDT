@@ -7,7 +7,7 @@
   "scripts": {
     "typecheck": "tsc --build --verbose",
     "test": "vitest run",
-    "test:ci": "vitest run g-counter pn-counter lww-register g-set",
+    "test:ci": "vitest run g-counter pn-counter lww-register g-set two-phase-set or-set",
     "test:watch": "vitest",
     "test:prop": "vitest run --reporter=verbose test/**/*.prop.test.ts",
     "lint": "biome check .",
